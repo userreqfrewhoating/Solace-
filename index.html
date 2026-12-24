@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solace — Emotional Support Companion</title>
+  <meta name="theme-color" content="#4A6B5D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Solace" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            linen: '#FAF8F5',
+            sand: '#F2EEE8',
+            sage: {
+              50: '#F2F6F4',
+              100: '#E2ECE7',
+              200: '#C5D8CF',
+              500: '#5B7E6F',
+              600: '#4A6B5D',
+              700: '#3B564A',
+              800: '#2D4339',
+            },
+            clay: {
+              50: '#FCF5F2',
+              100: '#F7E5DE',
+              500: '#C87D65',
+              600: '#B56B54',
+            },
+            ink: {
+              900: '#252B28',
+              700: '#424B47',
+              500: '#6B7570',
+              400: '#8F9893',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Newsreader', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html, body {
+      height: 100%;
+      background-color: #FAF8F5;
+      color: #252B28;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle organic scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6D0C6;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B9B1A5;
+    }
+
+    /* Message fade-in */
+    @keyframes messageIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-enter {
+      animation: messageIn 0.28s ease-out forwards;
+    }
+
+    /* Typing dots */
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.45; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .typing-dot {
+      animation: pulseDot 1.3s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+
+    /* Breathing orb smooth transitions */
+    .breath-orb {
+      transition-property: transform, opacity, box-shadow;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Custom range slider */
+    input[type="range"].mood-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #E2ECE7;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].mood-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #4A6B5D;
+      border: 3px solid #FAF8F5;
+      box-shadow: 0 2px 6px rgba(45, 67, 57, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"].mood-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"].mood-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #4A6B5D;
+      border: 3px solid #FAF8F5;
+      box-shadow: 0 2px 6px rgba(45, 67, 57, 0.25);
+      cursor: pointer;
+    }
+
+    .view-panel {
+      display: none;
+    }
+    .view-panel.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body class="font-sans text-ink-900 flex flex-col h-screen overflow-hidden">
+
+  <!-- Top Header -->
+  <header class="shrink-0 bg-linen/95 backdrop-blur border-b border-sand px-3 sm:px-6 py-3 z-20">
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-2xl bg-sage-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="leaf" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-serif text-lg sm:text-xl font-medium leading-none text-ink-900 tracking-tight truncate">Solace</h1>
+          <p class="text-[11px] text-ink-500 mt-0.5 truncate">Emotional support companion</p>
+        </div>
+      </div>
+
+      <!-- Primary Nav -->
+      <nav class="flex items-center bg-sand/80 p-1 rounded-full gap-0.5" aria-label="Main navigation">
+        <button type="button" data-nav="chat" class="nav-btn flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all bg-white text-sage-700 shadow-sm">
+          <i data-lucide="message-circle-heart" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Chat</span>
+        </button>
+        <button type="button" data-nav="mood" class="nav-btn flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-ink-500 hover:text-ink-900">
+          <i data-lucide="smile" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Check-in</span>
+        </button>
+        <button type="button" data-nav="tools" class="nav-btn flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-ink-500 hover:text-ink-900">
+          <i data-lucide="wind" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Tools</span>
+        </button>
+        <button type="button" data-nav="helplines" class="nav-btn flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all text-ink-500 hover:text-ink-900">
+          <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Support</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Subtle Safety Banner -->
+  <div class="shrink-0 bg-sage-50 border-b border-sage-100 px-4 py-1.5">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-sage-800">
+      <div class="flex items-center gap-1.5">
+        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-sage-600 shrink-0"></i>
+        <span>AI companion for reflection &amp; grounding — not a licensed therapist. Chats stay locally in your browser.</span>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <button type="button" id="installAppBtn" class="inline-flex items-center gap-1 font-medium text-sage-700 bg-white border border-sage-200 hover:bg-sage-100 px-2.5 py-0.5 rounded-full transition-colors">
+          <i data-lucide="smartphone" class="w-3 h-3"></i>
+          <span>Install app</span>
+        </button>
+        <button type="button" id="bannerHelpBtn" class="font-medium text-sage-700 underline underline-offset-2 hover:text-sage-800">
+          Human support
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 min-h-0 flex flex-col max-w-5xl w-full mx-auto">
+
+    <!-- ======================= CHAT VIEW ======================= -->
+    <section id="view-chat" class="view-panel active flex-1 min-h-0 flex-col">
+      <!-- Mode Selector & Session Controls -->
+      <div class="shrink-0 px-3 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-medium uppercase tracking-wider text-ink-400 mr-1">Style:</span>
+          <button type="button" data-mode="listen" class="mode-btn px-3 py-1 rounded-full text-xs font-medium border transition-all bg-sage-600 text-white border-sage-600 shadow-sm">
+            Listen
+          </button>
+          <button type="button" data-mode="reflect" class="mode-btn px-3 py-1 rounded-full text-xs font-medium border transition-all bg-white text-ink-700 border-sand hover:border-sage-200">
+            Reflect
+          </button>
+          <button type="button" data-mode="cope" class="mode-btn px-3 py-1 rounded-full text-xs font-medium border transition-all bg-white text-ink-700 border-sand hover:border-sage-200">
+            Cope
+          </button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="exportChatBtn" title="Download conversation as text file" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs text-ink-500 hover:text-ink-900 hover:bg-sand/70 transition-colors">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Save</span>
+          </button>
+          <button type="button" id="clearChatBtn" title="Start a fresh conversation" class="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs text-ink-500 hover:text-clay-600 hover:bg-clay-50 transition-colors">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">New session</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mode description whisper -->
+      <div class="shrink-0 px-3 sm:px-6 pb-2">
+        <p id="modeDescription" class="text-[11px] sm:text-xs text-ink-500 italic">
+          Listen mode: warm validation and quiet space to let things out, with no unsolicited advice.
+        </p>
+      </div>
+
+      <!-- Messages Stream -->
+      <div id="chatMessages" class="flex-1 overflow-y-auto px-3 sm:px-6 py-2 space-y-4">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Quick Starter Prompts (hidden after user sends messages, toggleable) -->
+      <div id="starterRow" class="shrink-0 px-3 sm:px-6 py-2">
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" class="starter-chip text-xs bg-white border border-sand hover:border-sage-200 hover:bg-sage-50 text-ink-700 px-3 py-1.5 rounded-full transition-all shadow-sm">
+            I'm feeling overwhelmed right now
+          </button>
+          <button type="button" class="starter-chip text-xs bg-white border border-sand hover:border-sage-200 hover:bg-sage-50 text-ink-700 px-3 py-1.5 rounded-full transition-all shadow-sm">
+            I just need someone to listen
+          </button>
+          <button type="button" class="starter-chip text-xs bg-white border border-sand hover:border-sage-200 hover:bg-sage-50 text-ink-700 px-3 py-1.5 rounded-full transition-all shadow-sm">
+            I'm having a hard time with someone close to me
+          </button>
+          <button type="button" class="starter-chip text-xs bg-white border border-sand hover:border-sage-200 hover:bg-sage-50 text-ink-700 px-3 py-1.5 rounded-full transition-all shadow-sm">
+            My mind won't quiet down tonight
+          </button>
+        </div>
+      </div>
+
+      <!-- Composer -->
+      <div class="shrink-0 px-3 sm:px-6 pb-4 pt-1">
+        <form id="chatForm" class="bg-white border border-sand focus-within:border-sage-500/60 focus-within:ring-2 focus-within:ring-sage-100 rounded-2xl shadow-sm p-2 flex items-end gap-2 transition-all">
+          <textarea
+            id="chatInput"
+            rows="1"
+            placeholder="Share whatever is on your mind... (Enter to send, Shift+Enter for a new line)"
+            class="flex-1 bg-transparent resize-none outline-none text-sm text-ink-900 placeholder:text-ink-400 px-2 py-1.5 max-h-36 leading-relaxed"
+          ></textarea>
+          <button
+            type="submit"
+            id="sendBtn"
+            aria-label="Send message"
+            class="shrink-0 w-9 h-9 rounded-xl bg-sage-600 hover:bg-sage-700 disabled:bg-sand disabled:text-ink-400 text-white flex items-center justify-center transition-colors"
+          >
+            <i data-lucide="arrow-up" class="w-4 h-4"></i>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======================= MOOD CHECK-IN VIEW ======================= -->
+    <section id="view-mood" class="view-panel flex-1 min-h-0 flex-col overflow-y-auto px-3 sm:px-6 py-5">
+      <div class="max-w-2xl w-full mx-auto space-y-6">
+        <div>
+          <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-900">How are you arriving today?</h2>
+          <p class="text-sm text-ink-500 mt-1">Naming a feeling takes a little of its weight off. Check-ins stay private in your browser.</p>
+        </div>
+
+        <!-- Check-in Form Card -->
+        <div class="bg-white border border-sand rounded-3xl p-5 sm:p-6 shadow-sm space-y-5">
+          <div>
+            <label class="block text-xs font-medium uppercase tracking-wider text-ink-400 mb-3">Choose what feels closest</label>
+            <div id="moodGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label for="moodIntensity" class="text-xs font-medium uppercase tracking-wider text-ink-400">Intensity</label>
+              <span id="moodIntensityVal" class="text-sm font-semibold text-sage-700">5 / 10</span>
+            </div>
+            <input type="range" id="moodIntensity" min="1" max="10" value="5" class="mood-slider w-full" />
+            <div class="flex justify-between text-[11px] text-ink-400 mt-1">
+              <span>Gentle / mild</span>
+              <span>Noticeable</span>
+              <span>Very strong</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="moodNote" class="block text-xs font-medium uppercase tracking-wider text-ink-400 mb-2">A quick note (optional)</label>
+            <textarea id="moodNote" rows="2" placeholder="What might be contributing to this feeling?" class="w-full bg-linen border border-sand focus:border-sage-500/60 focus:ring-2 focus:ring-sage-100 rounded-xl p-3 text-sm outline-none resize-none transition-all"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button type="button" id="saveMoodAndChatBtn" class="text-xs font-medium text-sage-700 hover:text-sage-800 underline underline-offset-2">
+              Save &amp; talk about it in Chat
+            </button>
+            <button type="button" id="saveMoodBtn" class="px-5 py-2.5 rounded-full bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition-colors shadow-sm">
+              Save check-in
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary & History -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif text-lg font-medium text-ink-900">Recent Check-ins</h3>
+            <span id="moodCountBadge" class="text-xs text-ink-500 bg-sand/70 px-2.5 py-0.5 rounded-full">0 entries</span>
+          </div>
+
+          <div id="moodSummaryBar" class="hidden bg-white border border-sand rounded-2xl p-4 space-y-2.5">
+            <p class="text-xs font-medium text-ink-500">Emotional snapshot</p>
+            <div id="moodBars" class="space-y-2"></div>
+          </div>
+
+          <div id="moodHistoryList" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= TOOLS VIEW ======================= -->
+    <section id="view-tools" class="view-panel flex-1 min-h-0 flex-col overflow-y-auto px-3 sm:px-6 py-5">
+      <div class="max-w-3xl w-full mx-auto space-y-5">
+        <div>
+          <h2 class="font-serif text-2xl sm:text-3xl font-medium text-ink-900">Grounding &amp; Calm Tools</h2>
+          <p class="text-sm text-ink-500 mt-1">Simple, evidence-informed exercises for moments when thoughts feel loud or your chest feels tight.</p>
+        </div>
+
+        <!-- Sub-tool Tabs -->
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-tool="breathing" class="tool-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all bg-sage-600 text-white border-sage-600 shadow-sm">
+            Breathing Pacer
+          </button>
+          <button type="button" data-tool="grounding" class="tool-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all bg-white text-ink-700 border-sand hover:border-sage-200">
+            5-4-3-2-1 Grounding
+          </button>
+          <button type="button" data-tool="reframe" class="tool-tab-btn px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all bg-white text-ink-700 border-sand hover:border-sage-200">
+            Thought Reframe
+          </button>
+        </div>
+
+        <!-- BREATHING TOOL -->
+        <div id="tool-breathing" class="tool-panel bg-white border border-sand rounded-3xl p-6 sm:p-8 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <div>
+              <h3 class="font-serif text-xl font-medium text-ink-900" id="breathTitle">4-7-8 Relaxing Breath</h3>
+              <p class="text-xs text-ink-500 mt-0.5" id="breathSubtitle">Lengthening your exhale signals your nervous system that you're safe.</p>
+            </div>
+            <div class="flex bg-sand/70 p-1 rounded-full gap-0.5">
+              <button type="button" data-pattern="478" class="breath-pattern-btn px-3 py-1 rounded-full text-xs font-medium bg-white text-sage-700 shadow-sm transition-all">4-7-8</button>
+              <button type="button" data-pattern="box" class="breath-pattern-btn px-3 py-1 rounded-full text-xs font-medium text-ink-500 hover:text-ink-900 transition-all">Box 4-4-4-4</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col items-center py-6">
+            <div class="relative w-52 h-52 sm:w-60 sm:h-60 flex items-center justify-center">
+              <div id="breathOuterRing" class="breath-orb absolute w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-sage-100/70 scale-75"></div>
+              <div id="breathOrb" class="breath-orb relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-sage-600 text-white shadow-lg flex flex-col items-center justify-center text-center p-3 scale-75">
+                <span id="breathPhaseLabel" class="font-serif text-lg sm:text-xl font-medium leading-tight">Ready</span>
+                <span id="breathCountdown" class="text-xs opacity-90 mt-1">Press start</span>
+              </div>
+            </div>
+
+            <div class="mt-6 flex items-center gap-3">
+              <button type="button" id="breathStartBtn" class="px-6 py-2.5 rounded-full bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition-colors shadow-sm flex items-center gap-2">
+                <i data-lucide="play" class="w-4 h-4"></i>
+                <span>Start</span>
+              </button>
+              <button type="button" id="breathResetBtn" class="px-4 py-2.5 rounded-full bg-sand hover:bg-sand/80 text-ink-700 text-sm font-medium transition-colors">
+                Reset
+              </button>
+            </div>
+            <p class="text-xs text-ink-500 mt-4">Completed cycles: <span id="breathCycles" class="font-semibold text-ink-900">0</span></p>
+          </div>
+        </div>
+
+        <!-- 5-4-3-2-1 GROUNDING TOOL -->
+        <div id="tool-grounding" class="tool-panel hidden bg-white border border-sand rounded-3xl p-5 sm:p-7 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-serif text-xl font-medium text-ink-900">5-4-3-2-1 Sensory Grounding</h3>
+              <p class="text-xs text-ink-500 mt-0.5">Bring your attention gently back into the room around you.</p>
+            </div>
+            <span id="groundingProgressText" class="text-xs font-medium text-sage-700 bg-sage-50 px-3 py-1 rounded-full">0 / 5 steps</span>
+          </div>
+
+          <div class="w-full h-2 bg-sand rounded-full overflow-hidden">
+            <div id="groundingProgressBar" class="h-full bg-sage-600 transition-all duration-300" style="width: 0%"></div>
+          </div>
+
+          <div class="space-y-3" id="groundingSteps">
+            <!-- Populated by JS -->
+          </div>
+
+          <div id="groundingCompleteMsg" class="hidden bg-sage-50 border border-sage-200 rounded-2xl p-4 text-sm text-sage-800 flex items-start gap-2.5">
+            <i data-lucide="sparkles" class="w-4 h-4 text-sage-600 shrink-0 mt-0.5"></i>
+            <div>
+              <p class="font-medium">You made it through all five senses.</p>
+              <p class="text-xs text-sage-700 mt-0.5">Take one slow breath and notice if your shoulders can drop just a little.</p>
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="button" id="resetGroundingBtn" class="text-xs font-medium text-ink-500 hover:text-ink-900 px-3 py-1.5 rounded-full hover:bg-sand/70 transition-colors">
+              Clear &amp; start over
+            </button>
+          </div>
+        </div>
+
+        <!-- CBT THOUGHT REFRAME TOOL -->
+        <div id="tool-reframe" class="tool-panel hidden space-y-5">
+          <div class="bg-white border border-sand rounded-3xl p-5 sm:p-7 shadow-sm space-y-4">
+            <div>
+              <h3 class="font-serif text-xl font-medium text-ink-900">Gentle Thought Reframe</h3>
+              <p class="text-xs text-ink-500 mt-0.5">When a harsh thought feels like an absolute fact, testing it kindly can create breathing room.</p>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label for="reframeSituation" class="block text-xs font-medium text-ink-700 mb-1">1. What happened? (just the facts)</label>
+                <input id="reframeSituation" type="text" placeholder="e.g., My manager gave brief feedback on my draft." class="w-full bg-linen border border-sand focus:border-sage-500/60 focus:ring-2 focus:ring-sage-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+              </div>
+              <div>
+                <label for="reframeThought" class="block text-xs font-medium text-ink-700 mb-1">2. The heavy or automatic thought</label>
+                <input id="reframeThought" type="text" placeholder="e.g., I'm terrible at my job and going to fail." class="w-full bg-linen border border-sand focus:border-sage-500/60 focus:ring-2 focus:ring-sage-100 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+              </div>
+              <div>
+                <label for="reframeEvidence" class="block text-xs font-medium text-ink-700 mb-1">3. Evidence that softens or balances this thought</label>
+                <textarea id="reframeEvidence" rows="2" placeholder="e.g., I've received positive feedback before, and brief notes might just mean they were busy." class="w-full bg-linen border border-sand focus:border-sage-500/60 focus:ring-2 focus:ring-sage-100 rounded-xl px-3.5 py-2.5 text-sm outline-none resize-none"></textarea>
+              </div>
+              <div>
+                <label for="reframeBalanced" class="block text-xs font-medium text-ink-700 mb-1">4. A kinder, more realistic perspective</label>
+                <textarea id="reframeBalanced" rows="2" placeholder="e.g., One round of edits doesn't define my ability. I can ask one clarifying question tomorrow." class="w-full bg-linen border border-sand focus:border-sage-500/60 focus:ring-2 focus:ring-sage-100 rounded-xl px-3.5 py-2.5 text-sm outline-none resize-none"></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-1">
+              <button type="button" id="saveReframeBtn" class="px-5 py-2.5 rounded-full bg-sage-600 hover:bg-sage-700 text-white text-sm font-medium transition-colors shadow-sm">
+                Save reframe
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            <h4 class="font-serif text-lg font-medium text-ink-900">Saved Reframes</h4>
+            <div id="reframeList" class="space-y-2.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================= HELPLINES VIEW ======================= -->
+    <section id="view-helplines" class="view-panel flex-1 min-h-0 flex-col overflow-y-auto px-3 sm:px-6 py-5">
+      <div class="max-w-3xl w-full mx-auto space-y-5">
+        <div class="bg-clay-50 border border-clay-100 rounded-3xl p-5 sm:p-6">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-clay-500 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="font-serif text-2xl font-medium text-ink-900">Real Human Support</h2>
+              <p class="text-sm text-ink-700 mt-1 leading-relaxed">
+                If things feel unbearable, overwhelming, or unsafe, you don't have to carry it alone. Speaking with a trained, real person makes a real difference — and these services in India &amp; Tamil Nadu are confidential and ready to listen.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div id="helplineCards" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Populated by JS with verified numbers -->
+        </div>
+
+        <p class="text-xs text-ink-500 text-center pt-2">
+          Outside India? Visit <a href="https://findahelpline.com/" target="_blank" rel="noopener noreferrer" class="underline hover:text-ink-900">findahelpline.com</a> to find free, confidential support in your country.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Clear Session Confirmation Modal -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-ink-900/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white border border-sand rounded-3xl max-w-sm w-full p-6 shadow-xl space-y-4">
+      <h3 class="font-serif text-xl font-medium text-ink-900">Start a fresh session?</h3>
+      <p class="text-sm text-ink-500 leading-relaxed">This clears the current chat messages from this browser. Your mood check-ins and saved thought reframes will stay safe.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="cancelClearBtn" class="px-4 py-2 rounded-full text-sm font-medium text-ink-700 hover:bg-sand transition-colors">Cancel</button>
+        <button type="button" id="confirmClearBtn" class="px-4 py-2 rounded-full text-sm font-medium bg-clay-500 hover:bg-clay-600 text-white transition-colors">Clear chat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install App / Add to Home Screen Modal -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-ink-900/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white border border-sand rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-2xl bg-sage-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="font-serif text-xl font-medium text-ink-900 leading-tight">Add Solace to Home Screen</h3>
+            <p class="text-xs text-ink-500">Opens full-screen like a native app &amp; works offline.</p>
+          </div>
+        </div>
+        <button type="button" id="closeInstallModalBtn" class="text-ink-400 hover:text-ink-900 p-1 rounded-lg">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="nativeInstallSection" class="hidden bg-sage-50 border border-sage-200 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+        <p class="text-xs text-sage-800 font-medium">Ready to install directly on this device.</p>
+        <button type="button" id="triggerNativeInstallBtn" class="shrink-0 px-3.5 py-1.5 rounded-full bg-sage-600 hover:bg-sage-700 text-white text-xs font-medium transition-colors">
+          Install now
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs text-ink-700 leading-relaxed">
+        <div class="bg-linen border border-sand rounded-2xl p-3">
+          <p class="font-semibold text-ink-900 mb-0.5">Android (Chrome)</p>
+          <p>Tap the menu icon (<strong>&#8942;</strong>) in the top right, then choose <strong>Add to Home screen</strong> or <strong>Install app</strong>.</p>
+        </div>
+        <div class="bg-linen border border-sand rounded-2xl p-3">
+          <p class="font-semibold text-ink-900 mb-0.5">iPhone / iPad (Safari)</p>
+          <p>Tap the <strong>Share</strong> icon at the bottom, scroll down, and tap <strong>Add to Home Screen</strong> &rarr; <strong>Add</strong>.</p>
+        </div>
+        <div class="bg-linen border border-sand rounded-2xl p-3">
+          <p class="font-semibold text-ink-900 mb-0.5">Desktop (Chrome / Edge)</p>
+          <p>Click the <strong>Install</strong> icon inside the browser address bar to launch Solace in its own window.</p>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-ink-400">
+        Tip: To install from the downloaded zip, drop the unzipped folder onto a free HTTPS host (like Netlify Drop or GitHub Pages) and open that link on your phone.
+      </p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none opacity-0 translate-y-2 fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-ink-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg transition-all duration-200"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------- VERIFIED HELPLINES --------------------
+      const HELPLINES = [
+        {
+          name: 'Tele-MANAS',
+          subtitle: 'Natpudan Ungalodu Mana Nala Sevai (Tamil Nadu & National)',
+          numbers: ['14416', '1-800-891-4416'],
+          hours: '24/7 • Toll-free & Confidential',
+          languages: '20 Indian languages including Tamil & English',
+          featured: true
+        },
+        {
+          name: 'KIRAN Helpline',
+          subtitle: 'Mental health support & rehabilitation',
+          numbers: ['1800-599-0019'],
+          hours: 'Toll-free mental health support',
+          languages: 'Government of India initiative',
+          featured: false
+        },
+        {
+          name: 'Vandrevala Foundation',
+          subtitle: 'Crisis intervention & counselling helpline',
+          numbers: ['+91 9999 666 555'],
+          hours: 'Crisis support & counselling',
+          languages: 'Call support',
+          featured: false
+        },
+        {
+          name: 'iCall (TISS)',
+          subtitle: 'Psychosocial support & counselling',
+          numbers: ['022-25521111'],
+          hours: 'Trained counsellors',
+          languages: 'Psychosocial listening line',
+          featured: false
+        },
+        {
+          name: 'NHM Health Helpline',
+          subtitle: 'National Health Mission assistance',
+          numbers: ['104'],
+          hours: 'Health-related guidance',
+          languages: 'State health assistance',
+          featured: false
+        }
+      ];
+
+      // -------------------- MOOD OPTIONS --------------------
+      const MOODS = [
+        { id: 'calm', label: 'Calm', emoji: '🌿', color: 'bg-sage-100 text-sage-800', bar: 'bg-sage-500' },
+        { id: 'hopeful', label: 'Hopeful', emoji: '☀️', color: 'bg-amber-100 text-amber-800', bar: 'bg-amber-500' },
+        { id: 'anxious', label: 'Anxious', emoji: '🌊', color: 'bg-sky-100 text-sky-800', bar: 'bg-sky-500' },
+        { id: 'heavy', label: 'Heavy / Sad', emoji: '🌧️', color: 'bg-slate-200 text-slate-800', bar: 'bg-slate-500' },
+        { id: 'frustrated', label: 'Frustrated', emoji: '🔥', color: 'bg-clay-100 text-clay-600', bar: 'bg-clay-500' },
+        { id: 'numb', label: 'Numb / Tired', emoji: '🌫️', color: 'bg-stone-200 text-stone-700', bar: 'bg-stone-500' }
+      ];
+
+      const MODE_INFO = {
+        listen: 'Listen mode: warm validation and quiet space to let things out, with no unsolicited advice.',
+        reflect: 'Reflect mode: gentle, open-ended questions to help you untangle what you are feeling.',
+        cope: 'Cope mode: steady grounding ideas, reframing, and small next steps when you want practical support.'
+      };
+
+      // -------------------- STORAGE HELPERS --------------------
+      const STORAGE_KEYS = {
+        messages: 'solace_messages_v1',
+        moods: 'solace_moods_v1',
+        reframes: 'solace_reframes_v1'
+      };
+
+      function loadStore(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveStore(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Ignore storage quota or sandbox errors gracefully
+        }
+      }
+
+      // -------------------- APP STATE --------------------
+      const state = {
+        activeView: 'chat',
+        mode: 'listen',
+        activeTool: 'breathing',
+        messages: loadStore(STORAGE_KEYS.messages, []),
+        moodLogs: loadStore(STORAGE_KEYS.moods, []),
+        reframes: loadStore(STORAGE_KEYS.reframes, []),
+        selectedMood: 'anxious',
+        usedTemplates: {},
+        detectedThemes: [],
+        // Breathing state
+        breathPattern: '478',
+        breathRunning: false,
+        breathTimer: null,
+        breathPhaseIdx: 0,
+        breathSecondsLeft: 0,
+        breathCycles: 0,
+        // Grounding state
+        groundingValues: ['', '', '', '', '']
+      };
+
+      // Initial warm greeting if empty
+      if (state.messages.length === 0) {
+        state.messages.push({
+          id: uid(),
+          role: 'assistant',
+          text: "Hi, I'm really glad you stopped in. You don't have to explain everything neatly or fix anything right now.\n\nTake your time — what's been weighing on you today, or how are you really doing underneath it all?",
+          timestamp: nowTime()
+        });
+      }
+
+      // -------------------- UTILITIES --------------------
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function nowTime() {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2300);
+      }
+
+      function copyText(text, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast('Copied ' + (label || text)),
+            () => fallbackCopy(text, label)
+          );
+        } else {
+          fallbackCopy(text, label);
+        }
+      }
+
+      function fallbackCopy(text, label) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied ' + (label || text));
+        } catch (e) {
+          showToast('Number: ' + text);
+        }
+        document.body.removeChild(ta);
+      }
+
+      // -------------------- EMPATHETIC COUNSELLING ENGINE --------------------
+      const CRISIS_REGEX = /\b(kill\s*(myself|me)|suicide|suicidal|end\s*(my|this)\s*life|want\s*to\s*die|better\s*off\s*dead|self[\s-]*harm|cut\s*myself|hurt\s*myself|don'?t\s*want\s*to\s*live|no\s*reason\s*to\s*live|overdose)\b/i;
+
+      const THEME_PATTERNS = [
+        {
+          id: 'anxiety',
+          regex: /\b(anxious|anxiety|panic|panicking|worried|worry|overwhelmed|overthinking|racing thoughts|nervous|scared|terrified|can'?t breathe|chest tight|dread|spiraling|stress|stressed)\b/i,
+          label: 'anxiety',
+          suggestion: { tool: 'breathing', label: 'Try the 4-7-8 Breathing Pacer' }
+        },
+        {
+          id: 'sadness',
+          regex: /\b(sad|sadness|crying|cried|cry|depressed|hopeless|empty|heavy|grief|grieving|heartbroken|loss|lost|down|miserable|hurting|hurt|pain)\b/i,
+          label: 'heaviness',
+          suggestion: { tool: 'grounding', label: 'Try a gentle 5-4-3-2-1 check-in' }
+        },
+        {
+          id: 'loneliness',
+          regex: /\b(lonely|alone|isolated|nobody cares|no one cares|left out|disconnected|abandoned|unseen|invisible|miss someone|missing)\b/i,
+          label: 'loneliness',
+          suggestion: null
+        },
+        {
+          id: 'anger',
+          regex: /\b(angry|anger|furious|mad|frustrated|irritated|annoyed|resentful|unfair|hate|fed up|pissed|sick of)\b/i,
+          label: 'frustration',
+          suggestion: { tool: 'breathing', label: 'Pause with a calming breath' }
+        },
+        {
+          id: 'relationship',
+          regex: /\b(partner|boyfriend|girlfriend|husband|wife|mom|mother|dad|father|parent|parents|family|friend|friends|breakup|broke up|argument|fight|fighting|conflict|ignored|ghosted|trust)\b/i,
+          label: 'relationships',
+          suggestion: null
+        },
+        {
+          id: 'self_doubt',
+          regex: /\b(not good enough|failure|failed|failing|worthless|stupid|useless|guilty|guilt|shame|ashamed|hate myself|disappointed in myself|imposter|burden|inadequate|compare|comparing)\b/i,
+          label: 'self-doubt',
+          suggestion: { tool: 'reframe', label: 'Unpack this in Thought Reframe' }
+        },
+        {
+          id: 'exhaustion',
+          regex: /\b(tired|exhausted|burnout|burnt out|burned out|drained|can'?t sleep|insomnia|awake|night|tonight|no energy|sleep|fatigue|done with everything)\b/i,
+          label: 'exhaustion',
+          suggestion: { tool: 'breathing', label: 'Slow down with 4-7-8 breathing' }
+        },
+        {
+          id: 'positive',
+          regex: /\b(better|relief|relieved|happy|grateful|thankful|calm|proud|hopeful|peaceful|good news|smile|excited|okay today|improved)\b/i,
+          label: 'lightness',
+          suggestion: null
+        }
+      ];
+
+      const CONTEXT_TOPICS = [
+        { regex: /\b(work|job|boss|manager|office|career|deadline|colleague)\b/i, noun: 'work' },
+        { regex: /\b(exam|exams|study|studying|college|school|university|grades|class|test)\b/i, noun: 'school and exams' },
+        { regex: /\b(family|parents|mom|mother|dad|father|home|sister|brother)\b/i, noun: 'family' },
+        { regex: /\b(money|finances|bills|debt|rent|salary|afford)\b/i, noun: 'financial pressure' },
+        { regex: /\b(sleep|night|bed|insomnia|awake|2am|3am)\b/i, noun: 'late-night thoughts' },
+        { regex: /\b(future|decision|choice|direction|path|next step)\b/i, noun: 'what comes next' }
+      ];
+
+      const RESPONSE_BANK = {
+        anxiety: {
+          listen: [
+            "That sounds like a lot to carry in your chest all at once. When everything piles up like that, it makes complete sense that your system feels on high alert. You don't have to untangle any of it this second — I'm right here with you.",
+            "It sounds genuinely exhausting to have your mind spinning so fast. You're not broken for feeling overwhelmed; it's just your nervous system working overtime to protect you. Take all the space you need here.",
+            "That kind of rising tension can feel really lonely and intense. Thank you for naming it out loud. For right now, you don't have to solve the whole picture."
+          ],
+          reflect: [
+            "It sounds like your thoughts are moving really quickly right now. If you pause for just a second, what feels like the loudest or heaviest piece of this?",
+            "When overwhelm hits like this, it's often not just one thing — it's five things wearing the same coat. Which part is asking for your attention the most right now?",
+            "I hear how tense things feel. Where do you notice it showing up most right now — in racing thoughts, tightness in your body, or feeling pulled in too many directions?"
+          ],
+          cope: [
+            "When anxiety spikes, trying to argue with every thought usually just feeds the loop. It often helps to calm your body first: drop your shoulders away from your ears, unclench your jaw, and take one exhale longer than your inhale.",
+            "Let's shrink the time horizon down. You don't need to figure out next week tonight. What's one tiny, gentle thing that would make the next 20 minutes feel 10% easier?",
+            "A quick reset can take the edge off the panic. Try naming three quiet objects you can actually see in front of you, or open the breathing pacer below for two slow cycles."
+          ]
+        },
+        sadness: {
+          listen: [
+            "I'm really sorry you're hurting like this. That heavy, aching feeling can make even ordinary moments feel far away. You don't have to put on a brave face or rush yourself out of it here.",
+            "It takes quiet courage just to admit you're feeling low. Sitting with grief or sadness is exhausting work, and whatever you're feeling right now is completely valid.",
+            "That sounds deeply painful. I wish I could take some of that weight off you, even for a little while. I'm glad you didn't keep it entirely bottled up."
+          ],
+          reflect: [
+            "When a feeling feels this heavy, it's often protecting something that really matters to you. Has this sadness been building quietly for a while, or did something specific bring it up today?",
+            "I hear how much this hurts. If this heaviness had words, what would it be wishing someone understood about what you're going through?",
+            "You've been carrying a lot. What has felt like the hardest part of getting through the day with this sitting on your chest?"
+          ],
+          cope: [
+            "On heavy days, treat energy like a small battery. Give yourself permission to lower the bar to just the essentials — a glass of water, a little food, sitting near daylight, or simply resting without calling it laziness.",
+            "You don't have to feel cheerful to take gentle care of yourself. Sometimes the kindest move is picking one low-effort comfort — a warm shower, familiar music, or texting one safe person even just a heart emoji.",
+            "Sadness can whisper that this feeling will last forever, even though emotions move in waves. Let's just focus on getting through the next small stretch kindly."
+          ]
+        },
+        loneliness: {
+          listen: [
+            "Feeling alone — especially when there are people around you — is one of the quietest, sharpest aches there is. I hear you, and you really matter.",
+            "It makes sense that you're feeling worn down by feeling unseen. Wanting genuine connection isn't needy at all; it's deeply human.",
+            "I'm really glad you reached out instead of sitting with that silence alone. Even though I'm an AI, I'm here to listen with zero judgment."
+          ],
+          reflect: [
+            "When loneliness settles in, is it mostly missing a specific person, or feeling like nobody really knows the version of you underneath?",
+            "Have you been feeling disconnected for a while, or did a particular moment today highlight how distant things feel?",
+            "What does feeling truly understood look like for you when you're in a headspace like this?"
+          ],
+          cope: [
+            "When loneliness hits, waiting until we feel confident enough to reach out can keep us stuck. A tiny bridge can be as small as sending a meme, asking a friend how their week is, or stepping outside where there are gentle signs of life.",
+            "Try writing down one person who has made you feel even slightly safer in the past — even if you haven't talked in a while. Small check-ins count."
+          ]
+        },
+        anger: {
+          listen: [
+            "It sounds like you've been pushed past a real limit, and honestly, that frustration makes a lot of sense. You're allowed to feel angry when something feels unfair or crossed a boundary.",
+            "That sounds genuinely infuriating. When you've been holding patience together for too long, feeling fed up is a completely natural reaction.",
+            "I hear the heat in that, and I'm not here to tell you to 'just calm down.' It's okay to let it out cleanly first."
+          ],
+          reflect: [
+            "Anger is often a bodyguard for another feeling underneath — like hurt, exhaustion, or feeling disrespected. Does any of that ring true here?",
+            "What boundary or expectation feels like it got stepped over in this situation?",
+            "Looking back at the moment this flared up, what part stung the most?"
+          ],
+          cope: [
+            "Before deciding how to respond, give the adrenaline somewhere safe to go — a brisk five-minute walk, splashing cool water on your face, or writing down the unfiltered version privately so you don't have to send it hot.",
+            "Once the peak cools down a notch, ask yourself: 'What do I actually need from this — to be heard, to set a boundary, or to step back?'"
+          ]
+        },
+        relationship: {
+          listen: [
+            "Relationships with people we care about can hit so close to home. When things feel tense or unresolved, it takes up so much emotional space. I'm listening.",
+            "That sounds really tender and draining. It hurts when the people closest to us don't feel aligned with us, or when communication feels stuck.",
+            "It makes complete sense that this is lingering on your mind. Navigating other people's feelings alongside your own is never simple."
+          ],
+          reflect: [
+            "In that moment, what did you find yourself wishing they had said or noticed?",
+            "Do you feel like you're hoping to repair and get closer right now, or more needing a bit of space to protect your peace?",
+            "What pattern keeps repeating between you two that feels hardest to break?"
+          ],
+          cope: [
+            "If you want to talk it through with them later, try anchoring in 'I felt ___ when ___ happened, and I'd really appreciate ___.' It keeps things clear without putting them straight on the defensive.",
+            "You can care deeply about someone and still be allowed to take a breather before replying. Space often says things more clearly than an exhausted conversation."
+          ]
+        },
+        self_doubt: {
+          listen: [
+            "That inner critic sounds really harsh right now. I'm sorry you're carrying that kind of pressure on your own shoulders — you deserve far more kindness than that voice is offering.",
+            "It's exhausting trying to prove your worth while feeling like nothing you do is enough. I hear how deeply you're trying.",
+            "Feeling like a failure or a burden is such a heavy belief to hold — and just because a thought is loud doesn't mean it's true."
+          ],
+          reflect: [
+            "If a close friend came to you with this exact same story, would you talk to them the way you're talking to yourself right now?",
+            "Where do you think this high standard came from? Is it yours, or did you inherit it somewhere along the way?",
+            "What would 'good enough for today' look like if perfection wasn't on the table?"
+          ],
+          cope: [
+            "Try separating the event from your identity: 'Something didn't go how I hoped' is a fact; 'I'm terrible' is a harsh label. The Thought Reframe tool below can help you put that on paper.",
+            "Notice one small thing you showed up for this week — even getting through a hard day counts as resilience."
+          ]
+        },
+        exhaustion: {
+          listen: [
+            "You sound genuinely bone-tired. When your mind and body have been running on fumes for too long, even small tasks can feel like climbing a hill. It's okay to pause.",
+            "Late nights and low energy have a way of magnifying every worry. You don't have to figure out your whole life while you're running on empty.",
+            "I hear how drained you are. Rest isn't something you have to earn by burning out first."
+          ],
+          reflect: [
+            "What's been taking the most energy out of you lately — things you're doing, or worries humming in the background?",
+            "If you gave yourself permission to drop just one non-essential obligation this week, which one would give you the biggest sigh of relief?",
+            "When your head hits the pillow, what's usually the first thought that keeps you awake?"
+          ],
+          cope: [
+            "If sleep isn't coming, drop the pressure to force it. Dim the screen, try 4-7-8 breathing for two minutes, and remind yourself that quiet resting still helps your body recover.",
+            "For tomorrow, pick just one 'must-do' instead of ten. Momentum returns faster when we stop treating exhaustion like a personal flaw."
+          ]
+        },
+        positive: {
+          listen: [
+            "That's genuinely lovely to hear. It's so important to pause and actually soak in moments of lightness when they show up — I'm really glad for you.",
+            "Thank you for sharing a bright spot. You deserve moments that feel steady and gentle like this."
+          ],
+          reflect: [
+            "I love that for you. What do you think helped create a little space for this feeling today?",
+            "Take a quick mental snapshot of how this feels — what part of it would you most like to carry into tomorrow?"
+          ],
+          cope: [
+            "Savoring works like muscle memory for the brain. Even writing one sentence about this in your Check-in log helps you remember on harder days that lighter moments really do return."
+          ]
+        },
+        general: {
+          listen: [
+            "I'm really glad you shared that with me. I'm listening carefully — take your time and say as much or as little as feels right.",
+            "That sounds like a lot to hold quietly inside. Feel free to let the thoughts spill out messy; you don't need to polish them here.",
+            "Thank you for trusting me with what's on your mind. Tell me a little more about what's been going on, if you'd like."
+          ],
+          reflect: [
+            "If you sit with what you just shared for a moment, what emotion feels closest to the surface right now?",
+            "What's been weighing on you most about this over the past few days?",
+            "How has this been affecting your energy or your day-to-day mood?"
+          ],
+          cope: [
+            "When things feel tangled, writing down the main worry in one plain sentence often lowers the noise. Want to break down what's inside your control versus outside it?",
+            "Take a slow breath with me first — no rush. What kind of support would feel most useful right now: letting it out, sorting your thoughts, or finding a small next step?"
+          ]
+        }
+      };
+
+      function pickTemplate(theme, mode) {
+        const list = (RESPONSE_BANK[theme] && RESPONSE_BANK[theme][mode]) || RESPONSE_BANK.general[mode];
+        const key = `${theme}:${mode}`;
+        const used = state.usedTemplates[key] || [];
+        let candidates = list.map((_, i) => i).filter(i => !used.includes(i));
+        if (candidates.length === 0) {
+          candidates = list.map((_, i) => i);
+          state.usedTemplates[key] = [];
+        }
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        state.usedTemplates[key] = [...(state.usedTemplates[key] || []), chosen];
+        return list[chosen];
+      }
+
+      function generateCounsellorReply(userText) {
+        // 1. Safety / Crisis Check first
+        if (CRISIS_REGEX.test(userText)) {
+          return {
+            text: "I'm really sorry you're in this much pain right now. You don't have to carry this alone, and there are caring, trained people who want to talk with you right now — without judgment.\n\nPlease consider reaching out to someone you trust or calling one of the free, confidential helplines below. I'm an AI, so I can't keep you safe the way a real human can.",
+            crisis: true,
+            suggestion: null
+          };
+        }
+
+        // 2. Detect primary emotional theme
+        let matchedTheme = THEME_PATTERNS.find(t => t.regex.test(userText));
+        const themeId = matchedTheme ? matchedTheme.id : 'general';
+        state.detectedThemes.push(themeId);
+        if (state.detectedThemes.length > 6) state.detectedThemes.shift();
+
+        // 3. Detect concrete life topic for gentle mirroring
+        const matchedTopic = CONTEXT_TOPICS.find(t => t.regex.test(userText));
+        let prefix = '';
+        if (matchedTopic && Math.random() > 0.25 && themeId !== 'positive') {
+          prefix = `It sounds like things around ${matchedTopic.noun} have been taking a real toll. `;
+        } else if (
+          state.detectedThemes.length >= 2 &&
+          state.detectedThemes[state.detectedThemes.length - 1] === state.detectedThemes[state.detectedThemes.length - 2] &&
+          themeId !== 'general' &&
+          themeId !== 'positive' &&
+          Math.random() > 0.35
+        ) {
+          prefix = `I'm noticing this ${matchedTheme.label} keeps coming back up, which tells me it's sitting really heavily with you. `;
+        }
+
+        const core = pickTemplate(themeId, state.mode);
+
+        // 4. Add a gentle follow-up bridge in listen mode occasionally
+        let suffix = '';
+        if (state.mode === 'listen' && userText.length > 25 && Math.random() > 0.45) {
+          suffix = "\n\nI'm here if you want to keep talking it through.";
+        }
+
+        return {
+          text: prefix + core + suffix,
+          crisis: false,
+          suggestion: matchedTheme ? matchedTheme.suggestion : null
+        };
+      }
+
+      // -------------------- RENDERING: CHAT --------------------
+      function renderMessages() {
+        const container = document.getElementById('chatMessages');
+        if (!container) return;
+
+        container.innerHTML = state.messages.map(msg => {
+          const isUser = msg.role === 'user';
+          const paragraphs = escapeHtml(msg.text).split('\n\n').map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
+
+          if (isUser) {
+            return `
+              <div class="msg-enter flex justify-end">
+                <div class="max-w-[85%] sm:max-w-[75%] bg-sage-600 text-white rounded-2xl rounded-br-md px-4 py-2.5 shadow-sm text-sm leading-relaxed space-y-2">
+                  ${paragraphs}
+                  <div class="text-[10px] text-sage-100/80 text-right">${escapeHtml(msg.timestamp)}</div>
+                </div>
+              </div>
+            `;
+          }
+
+          const crisisBlock = msg.crisis ? `
+            <div class="mt-3 bg-clay-50 border border-clay-100 rounded-2xl p-3.5 space-y-2 text-ink-900">
+              <div class="flex items-center gap-1.5 text-xs font-semibold text-clay-600">
+                <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                <span>24/7 Confidential Support (India &amp; Tamil Nadu)</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" data-copy="14416" class="copy-num-btn text-xs bg-white border border-clay-100 hover:bg-clay-100/60 px-3 py-1.5 rounded-full font-medium transition-colors">
+                  Tele-MANAS: 14416
+                </button>
+                <button type="button" data-copy="1-800-891-4416" class="copy-num-btn text-xs bg-white border border-clay-100 hover:bg-clay-100/60 px-3 py-1.5 rounded-full font-medium transition-colors">
+                  1-800-891-4416
+                </button>
+                <button type="button" data-copy="1800-599-0019" class="copy-num-btn text-xs bg-white border border-clay-100 hover:bg-clay-100/60 px-3 py-1.5 rounded-full font-medium transition-colors">
+                  KIRAN: 1800-599-0019
+                </button>
+              </div>
+              <button type="button" data-goto-view="helplines" class="goto-view-btn text-[11px] font-medium text-clay-600 underline underline-offset-2">
+                View all support lines &rarr;
+              </button>
+            </div>
+          ` : '';
+
+          const suggestionBlock = (!msg.crisis && msg.suggestion) ? `
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" data-open-tool="${escapeHtml(msg.suggestion.tool)}" class="open-tool-btn inline-flex items-center gap-1.5 text-[11px] font-medium bg-sage-50 hover:bg-sage-100 text-sage-700 border border-sage-200 px-3 py-1 rounded-full transition-colors">
+                <i data-lucide="sparkles" class="w-3 h-3"></i>
+                <span>${escapeHtml(msg.suggestion.label)}</span>
+              </button>
+            </div>
+          ` : '';
+
+          return `
+            <div class="msg-enter flex items-end gap-2.5">
+              <div class="w-7 h-7 rounded-full bg-sage-100 text-sage-700 flex items-center justify-center shrink-0 mb-1">
+                <i data-lucide="leaf" class="w-3.5 h-3.5"></i>
+              </div>
+              <div class="max-w-[85%] sm:max-w-[78%] bg-white border border-sand rounded-2xl rounded-bl-md px-4 py-3 shadow-sm text-sm text-ink-900 leading-relaxed space-y-2">
+                ${paragraphs}
+                ${crisisBlock}
+                ${suggestionBlock}
+                <div class="text-[10px] text-ink-400 pt-0.5">${escapeHtml(msg.timestamp)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Show starter chips only when user hasn't sent messages yet
+        const hasUserMsg = state.messages.some(m => m.role === 'user');
+        const starterRow = document.getElementById('starterRow');
+        if (starterRow) {
+          starterRow.classList.toggle('hidden', hasUserMsg);
+        }
+
+        if (window.lucide) lucide.createIcons();
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function showTypingIndicator() {
+        const container = document.getElementById('chatMessages');
+        if (!container) return;
+        removeTypingIndicator();
+        const el = document.createElement('div');
+        el.id = 'typingIndicator';
+        el.className = 'msg-enter flex items-end gap-2.5';
+        el.innerHTML = `
+          <div class="w-7 h-7 rounded-full bg-sage-100 text-sage-700 flex items-center justify-center shrink-0 mb-1">
+            <i data-lucide="leaf" class="w-3.5 h-3.5"></i>
+          </div>
+          <div class="bg-white border border-sand rounded-2xl rounded-bl-md px-4 py-3 shadow-sm flex items-center gap-1.5">
+            <span class="typing-dot w-2 h-2 rounded-full bg-sage-500"></span>
+            <span class="typing-dot w-2 h-2 rounded-full bg-sage-500"></span>
+            <span class="typing-dot w-2 h-2 rounded-full bg-sage-500"></span>
+          </div>
+        `;
+        container.appendChild(el);
+        if (window.lucide) lucide.createIcons();
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function removeTypingIndicator() {
+        const el = document.getElementById('typingIndicator');
+        if (el) el.remove();
+      }
+
+      function sendUserMessage(rawText) {
+        const text = rawText.trim();
+        if (!text) return;
+
+        state.messages.push({
+          id: uid(),
+          role: 'user',
+          text,
+          timestamp: nowTime()
+        });
+        saveStore(STORAGE_KEYS.messages, state.messages);
+        renderMessages();
+
+        const sendBtn = document.getElementById('sendBtn');
+        if (sendBtn) sendBtn.disabled = true;
+        showTypingIndicator();
+
+        const reply = generateCounsellorReply(text);
+        const delay = reply.crisis ? 450 : 650 + Math.min(text.length * 6, 700);
+
+        setTimeout(() => {
+          removeTypingIndicator();
+          state.messages.push({
+            id: uid(),
+            role: 'assistant',
+            text: reply.text,
+            crisis: reply.crisis,
+            suggestion: reply.suggestion,
+            timestamp: nowTime()
+          });
+          saveStore(STORAGE_KEYS.messages, state.messages);
+          renderMessages();
+          if (sendBtn) sendBtn.disabled = false;
+        }, delay);
+      }
+
+      // -------------------- RENDERING: MOOD CHECK-IN --------------------
+      function renderMoodPicker() {
+        const grid = document.getElementById('moodGrid');
+        if (!grid) return;
+        grid.innerHTML = MOODS.map(m => {
+          const active = state.selectedMood === m.id;
+          return `
+            <button type="button" data-mood-id="${m.id}" class="mood-pick-btn flex items-center gap-2.5 px-3.5 py-3 rounded-2xl border text-left transition-all ${active ? 'border-sage-600 bg-sage-50 ring-2 ring-sage-100' : 'border-sand bg-linen/70 hover:border-sage-200'}">
+              <span class="text-xl leading-none">${m.emoji}</span>
+              <span class="text-sm font-medium text-ink-900">${m.label}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderMoodHistory() {
+        const list = document.getElementById('moodHistoryList');
+        const badge = document.getElementById('moodCountBadge');
+        const summary = document.getElementById('moodSummaryBar');
+        const bars = document.getElementById('moodBars');
+        if (!list || !badge) return;
+
+        badge.textContent = `${state.moodLogs.length} ${state.moodLogs.length === 1 ? 'entry' : 'entries'}`;
+
+        if (state.moodLogs.length === 0) {
+          summary.classList.add('hidden');
+          list.innerHTML = `
+            <div class="bg-white border border-dashed border-sand rounded-2xl p-6 text-center text-sm text-ink-500">
+              No check-ins yet. Whenever you're ready, log how you feel above to notice patterns over time.
+            </div>
+          `;
+          return;
+        }
+
+        // Snapshot bars
+        const counts = {};
+        state.moodLogs.forEach(entry => {
+          counts[entry.emotion] = (counts[entry.emotion] || 0) + 1;
+        });
+        const total = state.moodLogs.length || 1;
+        summary.classList.remove('hidden');
+        bars.innerHTML = MOODS.filter(m => counts[m.id]).sort((a, b) => counts[b.id] - counts[a.id]).map(m => {
+          const pct = Math.round((counts[m.id] / total) * 100);
+          return `
+            <div class="flex items-center gap-3 text-xs">
+              <span class="w-24 shrink-0 text-ink-700 font-medium">${m.emoji} ${m.label}</span>
+              <div class="flex-1 h-2 bg-sand rounded-full overflow-hidden">
+                <div class="h-full ${m.bar} rounded-full" style="width:${pct}%"></div>
+              </div>
+              <span class="w-9 text-right text-ink-500">${counts[m.id]}</span>
+            </div>
+          `;
+        }).join('');
+
+        // History cards
+        list.innerHTML = state.moodLogs.slice().reverse().map(entry => {
+          const meta = MOODS.find(m => m.id === entry.emotion) || MOODS[0];
+          return `
+            <div class="bg-white border border-sand rounded-2xl p-4 flex items-start justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium ${meta.color}">
+                    ${meta.emoji} ${meta.label}
+                  </span>
+                  <span class="text-xs text-ink-500">Intensity ${entry.intensity}/10</span>
+                  <span class="text-[11px] text-ink-400">&bull; ${escapeHtml(entry.timestamp)}</span>
+                </div>
+                ${entry.note ? `<p class="text-sm text-ink-700 leading-relaxed pt-0.5">${escapeHtml(entry.note)}</p>` : ''}
+              </div>
+              <button type="button" data-delete-mood="${entry.id}" title="Remove entry" class="delete-mood-btn text-ink-400 hover:text-clay-600 p-1 rounded-lg transition-colors shrink-0">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function saveMoodEntry(openChatAfter) {
+        const intensity = Number(document.getElementById('moodIntensity').value) || 5;
+        const noteEl = document.getElementById('moodNote');
+        const note = noteEl.value.trim();
+        const meta = MOODS.find(m => m.id === state.selectedMood) || MOODS[0];
+        const ts = new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+        state.moodLogs.push({
+          id: uid(),
+          emotion: state.selectedMood,
+          intensity,
+          note,
+          timestamp: ts
+        });
+        saveStore(STORAGE_KEYS.moods, state.moodLogs);
+        noteEl.value = '';
+        renderMoodHistory();
+        showToast('Check-in saved');
+
+        if (openChatAfter) {
+          switchView('chat');
+          const prompt = note
+            ? `I just checked in as feeling ${meta.label.toLowerCase()} (${intensity}/10). ${note}`
+            : `I'm feeling ${meta.label.toLowerCase()} right now, about a ${intensity} out of 10.`;
+          sendUserMessage(prompt);
+        }
+      }
+
+      // -------------------- TOOLS: BREATHING PACER --------------------
+      const BREATH_PATTERNS = {
+        '478': {
+          title: '4-7-8 Relaxing Breath',
+          subtitle: 'Lengthening your exhale signals your nervous system that you are safe.',
+          phases: [
+            { label: 'Inhale', seconds: 4, scale: 'scale-110' },
+            { label: 'Hold', seconds: 7, scale: 'scale-110' },
+            { label: 'Exhale', seconds: 8, scale: 'scale-75' }
+          ]
+        },
+        box: {
+          title: 'Box Breathing (4-4-4-4)',
+          subtitle: 'Even four-count breathing steadies racing thoughts and focus.',
+          phases: [
+            { label: 'Inhale', seconds: 4, scale: 'scale-110' },
+            { label: 'Hold', seconds: 4, scale: 'scale-110' },
+            { label: 'Exhale', seconds: 4, scale: 'scale-75' },
+            { label: 'Hold', seconds: 4, scale: 'scale-75' }
+          ]
+        }
+      };
+
+      function applyBreathPhaseUI(phase, secondsLeft) {
+        const orb = document.getElementById('breathOrb');
+        const outer = document.getElementById('breathOuterRing');
+        const label = document.getElementById('breathPhaseLabel');
+        const countdown = document.getElementById('breathCountdown');
+        if (!orb || !outer || !label || !countdown) return;
+
+        orb.style.transitionDuration = phase.label === 'Hold' ? '300ms' : `${Math.max(phase.seconds * 950, 500)}ms`;
+        outer.style.transitionDuration = orb.style.transitionDuration;
+
+        orb.classList.remove('scale-75', 'scale-110');
+        outer.classList.remove('scale-75', 'scale-110');
+        orb.classList.add(phase.scale);
+        outer.classList.add(phase.scale);
+
+        label.textContent = phase.label;
+        countdown.textContent = `${secondsLeft}s`;
+      }
+
+      function stopBreathing() {
+        clearInterval(state.breathTimer);
+        state.breathTimer = null;
+        state.breathRunning = false;
+        const btn = document.getElementById('breathStartBtn');
+        if (btn) {
+          btn.innerHTML = `<i data-lucide="play" class="w-4 h-4"></i><span>Start</span>`;
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+
+      function resetBreathing() {
+        stopBreathing();
+        state.breathPhaseIdx = 0;
+        state.breathSecondsLeft = 0;
+        state.breathCycles = 0;
+        const orb = document.getElementById('breathOrb');
+        const outer = document.getElementById('breathOuterRing');
+        orb.classList.remove('scale-110');
+        orb.classList.add('scale-75');
+        outer.classList.remove('scale-110');
+        outer.classList.add('scale-75');
+        document.getElementById('breathPhaseLabel').textContent = 'Ready';
+        document.getElementById('breathCountdown').textContent = 'Press start';
+        document.getElementById('breathCycles').textContent = '0';
+      }
+
+      function startBreathing() {
+        if (state.breathRunning) {
+          stopBreathing();
+          return;
+        }
+        const pattern = BREATH_PATTERNS[state.breathPattern];
+        state.breathRunning = true;
+        if (state.breathSecondsLeft <= 0) {
+          state.breathPhaseIdx = 0;
+          state.breathSecondsLeft = pattern.phases[0].seconds;
+        }
+        applyBreathPhaseUI(pattern.phases[state.breathPhaseIdx], state.breathSecondsLeft);
+
+        const btn = document.getElementById('breathStartBtn');
+        btn.innerHTML = `<i data-lucide="pause" class="w-4 h-4"></i><span>Pause</span>`;
+        if (window.lucide) lucide.createIcons();
+
+        state.breathTimer = setInterval(() => {
+          state.breathSecondsLeft -= 1;
+          if (state.breathSecondsLeft <= 0) {
+            state.breathPhaseIdx += 1;
+            if (state.breathPhaseIdx >= pattern.phases.length) {
+              state.breathPhaseIdx = 0;
+              state.breathCycles += 1;
+              document.getElementById('breathCycles').textContent = String(state.breathCycles);
+            }
+            const nextPhase = pattern.phases[state.breathPhaseIdx];
+            state.breathSecondsLeft = nextPhase.seconds;
+            applyBreathPhaseUI(nextPhase, state.breathSecondsLeft);
+          } else {
+            document.getElementById('breathCountdown').textContent = `${state.breathSecondsLeft}s`;
+          }
+        }, 1000);
+      }
+
+      // -------------------- TOOLS: 5-4-3-2-1 GROUNDING --------------------
+      const GROUNDING_PROMPTS = [
+        { num: 5, sense: 'See', prompt: 'Name 5 things you can see right now', placeholder: 'e.g., the lamp, a cup, shadows on the wall...' },
+        { num: 4, sense: 'Touch', prompt: 'Notice 4 things you can physically feel', placeholder: 'e.g., feet on the floor, fabric of your sleeve...' },
+        { num: 3, sense: 'Hear', prompt: 'Listen for 3 quiet or distant sounds', placeholder: 'e.g., a fan humming, birds outside, your breathing...' },
+        { num: 2, sense: 'Smell', prompt: 'Notice 2 scents around you (or favorite scents)', placeholder: 'e.g., soap, tea, fresh air...' },
+        { num: 1, sense: 'Taste', prompt: 'Notice 1 taste, or take a small sip of water', placeholder: 'e.g., cool water, mint, or coffee...' }
+      ];
+
+      function renderGrounding() {
+        const container = document.getElementById('groundingSteps');
+        if (!container) return;
+        container.innerHTML = GROUNDING_PROMPTS.map((item, idx) => `
+          <div class="flex items-start gap-3 bg-linen/80 border border-sand rounded-2xl p-3.5">
+            <div class="w-8 h-8 rounded-xl ${state.groundingValues[idx].trim() ? 'bg-sage-600 text-white' : 'bg-sage-100 text-sage-700'} font-serif text-base font-medium flex items-center justify-center shrink-0 transition-colors">
+              ${item.num}
+            </div>
+            <div class="flex-1 min-w-0">
+              <label for="grounding-${idx}" class="block text-xs font-medium text-ink-900 mb-1">${item.sense}: <span class="font-normal text-ink-500">${item.prompt}</span></label>
+              <input id="grounding-${idx}" data-grounding-idx="${idx}" type="text" value="${escapeHtml(state.groundingValues[idx])}" placeholder="${item.placeholder}" class="grounding-input w-full bg-white border border-sand focus:border-sage-500/60 rounded-xl px-3 py-2 text-sm outline-none" />
+            </div>
+          </div>
+        `).join('');
+        updateGroundingProgress();
+      }
+
+      function updateGroundingProgress() {
+        const done = state.groundingValues.filter(v => v.trim().length > 0).length;
+        document.getElementById('groundingProgressText').textContent = `${done} / 5 steps`;
+        document.getElementById('groundingProgressBar').style.width = `${(done / 5) * 100}%`;
+        document.getElementById('groundingCompleteMsg').classList.toggle('hidden', done < 5);
+      }
+
+      // -------------------- TOOLS: THOUGHT REFRAME --------------------
+      function renderReframes() {
+        const list = document.getElementById('reframeList');
+        if (!list) return;
+        if (state.reframes.length === 0) {
+          list.innerHTML = `<div class="bg-white border border-dashed border-sand rounded-2xl p-5 text-center text-sm text-ink-500">Your saved thought reframes will appear here.</div>`;
+          return;
+        }
+        list.innerHTML = state.reframes.slice().reverse().map(r => `
+          <div class="bg-white border border-sand rounded-2xl p-4 space-y-2 relative">
+            <div class="flex items-start justify-between gap-2">
+              <p class="text-xs font-medium text-ink-400">${escapeHtml(r.timestamp)}</p>
+              <button type="button" data-delete-reframe="${r.id}" class="delete-reframe-btn text-ink-400 hover:text-clay-600 p-0.5 rounded" title="Delete reframe">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            ${r.situation ? `<p class="text-xs text-ink-500"><strong class="text-ink-700">Situation:</strong> ${escapeHtml(r.situation)}</p>` : ''}
+            <p class="text-sm text-clay-600 line-through decoration-clay-200">${escapeHtml(r.thought)}</p>
+            ${r.evidence ? `<p class="text-xs text-ink-500"><strong class="text-ink-700">Evidence:</strong> ${escapeHtml(r.evidence)}</p>` : ''}
+            <p class="text-sm text-sage-800 bg-sage-50 border border-sage-100 rounded-xl px-3 py-2 font-medium">${escapeHtml(r.balanced)}</p>
+          </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // -------------------- RENDERING: HELPLINES --------------------
+      function renderHelplines() {
+        const container = document.getElementById('helplineCards');
+        if (!container) return;
+        container.innerHTML = HELPLINES.map(h => `
+          <div class="bg-white border ${h.featured ? 'border-sage-300 ring-1 ring-sage-100 sm:col-span-2' : 'border-sand'} rounded-3xl p-5 shadow-sm flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-serif text-lg font-medium text-ink-900">${escapeHtml(h.name)}</h3>
+                ${h.featured ? `<span class="text-[10px] font-semibold uppercase tracking-wider bg-sage-100 text-sage-700 px-2.5 py-0.5 rounded-full">Recommended</span>` : ''}
+              </div>
+              <p class="text-xs text-ink-500 mt-0.5">${escapeHtml(h.subtitle)}</p>
+              <p class="text-[11px] text-ink-400 mt-2">${escapeHtml(h.hours)} &bull; ${escapeHtml(h.languages)}</p>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${h.numbers.map(num => `
+                <button type="button" data-copy="${escapeHtml(num)}" class="copy-num-btn inline-flex items-center gap-1.5 text-sm font-semibold text-sage-700 bg-sage-50 hover:bg-sage-100 border border-sage-200 px-3.5 py-1.5 rounded-full transition-colors">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>${escapeHtml(num)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // -------------------- NAVIGATION --------------------
+      function switchView(viewName) {
+        state.activeView = viewName;
+        document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+        const target = document.getElementById(`view-${viewName}`);
+        if (target) target.classList.add('active');
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isActive = btn.dataset.nav === viewName;
+          btn.classList.toggle('bg-white', isActive);
+          btn.classList.toggle('text-sage-700', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('text-ink-500', !isActive);
+        });
+      }
+
+      function switchTool(toolName) {
+        state.activeTool = toolName;
+        document.querySelectorAll('.tool-panel').forEach(p => p.classList.add('hidden'));
+        const target = document.getElementById(`tool-${toolName}`);
+        if (target) target.classList.remove('hidden');
+
+        document.querySelectorAll('.tool-tab-btn').forEach(btn => {
+          const isActive = btn.dataset.tool === toolName;
+          btn.classList.toggle('bg-sage-600', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('border-sage-600', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('bg-white', !isActive);
+          btn.classList.toggle('text-ink-700', !isActive);
+          btn.classList.toggle('border-sand', !isActive);
+        });
+      }
+
+      function setMode(modeName) {
+        state.mode = modeName;
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          const isActive = btn.dataset.mode === modeName;
+          btn.classList.toggle('bg-sage-600', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('border-sage-600', isActive);
+          btn.classList.toggle('shadow-sm', isActive);
+          btn.classList.toggle('bg-white', !isActive);
+          btn.classList.toggle('text-ink-700', !isActive);
+          btn.classList.toggle('border-sand', !isActive);
+        });
+        document.getElementById('modeDescription').textContent = MODE_INFO[modeName];
+      }
+
+      // -------------------- EVENT LISTENERS --------------------
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.nav));
+      });
+
+      document.getElementById('bannerHelpBtn').addEventListener('click', () => switchView('helplines'));
+
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll('.starter-chip').forEach(chip => {
+        chip.addEventListener('click', () => sendUserMessage(chip.textContent));
+      });
+
+      // Chat form & auto-grow
+      const chatInput = document.getElementById('chatInput');
+      const chatForm = document.getElementById('chatForm');
+
+      chatInput.addEventListener('input', () => {
+        chatInput.style.height = 'auto';
+        chatInput.style.height = Math.min(chatInput.scrollHeight, 140) + 'px';
+      });
+
+      chatInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          chatForm.dispatchEvent(new Event('submit'));
+        }
+      });
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = chatInput.value;
+        if (!val.trim()) return;
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        sendUserMessage(val);
+      });
+
+      // Export transcript
+      document.getElementById('exportChatBtn').addEventListener('click', () => {
+        const lines = ['Solace — Emotional Support Session Transcript', '='.repeat(48), ''];
+        state.messages.forEach(m => {
+          const who = m.role === 'user' ? 'You' : 'Solace';
+          lines.push(`[${m.timestamp}] ${who}:\n${m.text}\n`);
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `solace-session-${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Session transcript downloaded');
+      });
+
+      // Clear session modal
+      const confirmModal = document.getElementById('confirmModal');
+      document.getElementById('clearChatBtn').addEventListener('click', () => confirmModal.classList.remove('hidden'));
+      document.getElementById('cancelClearBtn').addEventListener('click', () => confirmModal.classList.add('hidden'));
+      confirmModal.addEventListener('click', (e) => {
+        if (e.target === confirmModal) confirmModal.classList.add('hidden');
+      });
+      document.getElementById('confirmClearBtn').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        state.detectedThemes = [];
+        state.messages = [{
+          id: uid(),
+          role: 'assistant',
+          text: "We've cleared the slate. Take a slow breath — whenever you're ready, what would you like to talk about?",
+          timestamp: nowTime()
+        }];
+        saveStore(STORAGE_KEYS.messages, state.messages);
+        renderMessages();
+        showToast('Started a fresh session');
+      });
+
+      // Delegated clicks inside chat & helplines
+      document.addEventListener('click', (e) => {
+        const copyBtn = e.target.closest('.copy-num-btn');
+        if (copyBtn) {
+          copyText(copyBtn.dataset.copy, copyBtn.dataset.copy);
+          return;
+        }
+        const gotoBtn = e.target.closest('.goto-view-btn');
+        if (gotoBtn) {
+          switchView(gotoBtn.dataset.gotoView);
+          return;
+        }
+        const toolBtn = e.target.closest('.open-tool-btn');
+        if (toolBtn) {
+          switchView('tools');
+          switchTool(toolBtn.dataset.openTool);
+          return;
+        }
+        const moodPick = e.target.closest('.mood-pick-btn');
+        if (moodPick) {
+          state.selectedMood = moodPick.dataset.moodId;
+          renderMoodPicker();
+          return;
+        }
+        const delMood = e.target.closest('.delete-mood-btn');
+        if (delMood) {
+          state.moodLogs = state.moodLogs.filter(x => x.id !== delMood.dataset.deleteMood);
+          saveStore(STORAGE_KEYS.moods, state.moodLogs);
+          renderMoodHistory();
+          return;
+        }
+        const delReframe = e.target.closest('.delete-reframe-btn');
+        if (delReframe) {
+          state.reframes = state.reframes.filter(x => x.id !== delReframe.dataset.deleteReframe);
+          saveStore(STORAGE_KEYS.reframes, state.reframes);
+          renderReframes();
+        }
+      });
+
+      // Mood controls
+      const moodSlider = document.getElementById('moodIntensity');
+      moodSlider.addEventListener('input', () => {
+        document.getElementById('moodIntensityVal').textContent = `${moodSlider.value} / 10`;
+      });
+      document.getElementById('saveMoodBtn').addEventListener('click', () => saveMoodEntry(false));
+      document.getElementById('saveMoodAndChatBtn').addEventListener('click', () => saveMoodEntry(true));
+
+      // Tool tabs
+      document.querySelectorAll('.tool-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTool(btn.dataset.tool));
+      });
+
+      // Breathing controls
+      document.querySelectorAll('.breath-pattern-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.breathPattern = btn.dataset.pattern;
+          document.querySelectorAll('.breath-pattern-btn').forEach(b => {
+            const active = b.dataset.pattern === state.breathPattern;
+            b.classList.toggle('bg-white', active);
+            b.classList.toggle('text-sage-700', active);
+            b.classList.toggle('shadow-sm', active);
+            b.classList.toggle('text-ink-500', !active);
+          });
+          document.getElementById('breathTitle').textContent = BREATH_PATTERNS[state.breathPattern].title;
+          document.getElementById('breathSubtitle').textContent = BREATH_PATTERNS[state.breathPattern].subtitle;
+          resetBreathing();
+        });
+      });
+      document.getElementById('breathStartBtn').addEventListener('click', startBreathing);
+      document.getElementById('breathResetBtn').addEventListener('click', resetBreathing);
+
+      // Grounding inputs
+      document.getElementById('groundingSteps').addEventListener('input', (e) => {
+        const input = e.target.closest('.grounding-input');
+        if (!input) return;
+        const idx = Number(input.dataset.groundingIdx);
+        state.groundingValues[idx] = input.value;
+        updateGroundingProgress();
+      });
+      document.getElementById('resetGroundingBtn').addEventListener('click', () => {
+        state.groundingValues = ['', '', '', '', ''];
+        renderGrounding();
+      });
+
+      // Thought Reframe save
+      document.getElementById('saveReframeBtn').addEventListener('click', () => {
+        const situation = document.getElementById('reframeSituation').value.trim();
+        const thought = document.getElementById('reframeThought').value.trim();
+        const evidence = document.getElementById('reframeEvidence').value.trim();
+        const balanced = document.getElementById('reframeBalanced').value.trim();
+
+        if (!thought || !balanced) {
+          showToast('Please add at least the heavy thought and a balanced perspective.');
+          return;
+        }
+        state.reframes.push({
+          id: uid(),
+          situation,
+          thought,
+          evidence,
+          balanced,
+          timestamp: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        });
+        saveStore(STORAGE_KEYS.reframes, state.reframes);
+        document.getElementById('reframeSituation').value = '';
+        document.getElementById('reframeThought').value = '';
+        document.getElementById('reframeEvidence').value = '';
+        document.getElementById('reframeBalanced').value = '';
+        renderReframes();
+        showToast('Reframe saved');
+      });
+
+      // -------------------- PWA INSTALL & SERVICE WORKER --------------------
+      let deferredInstallPrompt = null;
+      const installModal = document.getElementById('installModal');
+      const nativeInstallSection = document.getElementById('nativeInstallSection');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (nativeInstallSection) nativeInstallSection.classList.remove('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (nativeInstallSection) nativeInstallSection.classList.add('hidden');
+        if (installModal) installModal.classList.add('hidden');
+        showToast('Solace installed to your home screen!');
+      });
+
+      document.getElementById('installAppBtn').addEventListener('click', () => {
+        installModal.classList.remove('hidden');
+      });
+
+      document.getElementById('closeInstallModalBtn').addEventListener('click', () => {
+        installModal.classList.add('hidden');
+      });
+
+      installModal.addEventListener('click', (e) => {
+        if (e.target === installModal) installModal.classList.add('hidden');
+      });
+
+      document.getElementById('triggerNativeInstallBtn').addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        deferredInstallPrompt.prompt();
+        const result = await deferredInstallPrompt.userChoice;
+        if (result && result.outcome === 'accepted') {
+          showToast('Installing Solace...');
+        }
+        deferredInstallPrompt = null;
+        nativeInstallSection.classList.add('hidden');
+        installModal.classList.add('hidden');
+      });
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {
+            // Silent fallback when hosted without service worker support
+          });
+        });
+      }
+
+      // Initial render
+      renderMessages();
+      renderMoodPicker();
+      renderMoodHistory();
+      renderGrounding();
+      renderReframes();
+      renderHelplines();
+      if (window.lucide) lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
